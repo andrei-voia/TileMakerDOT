@@ -156,6 +156,7 @@ public class KeybindSettingsDialog extends JDialog {
             case "action.load_map": return loc.getString("menu_load_map");
             case "action.quick_save": return loc.getString("menu_quick_save");
             case "action.save_as": return loc.getString("menu_save_as");
+            case "action.preferences": return loc.getString("menu_preferences");
             case "action.import_spritesheet": return loc.getString("menu_import_spritesheet");
             case "action.import_chunk": return loc.getString("menu_import_chunk");
             case "action.export_chunk": return loc.getString("menu_export_chunk");

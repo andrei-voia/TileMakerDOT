@@ -98,7 +98,7 @@ public class KeybindManager {
             writer.newLine();
 
             writeSection(writer, "File Menu", new String[]{
-                "action.load_map", "action.quick_save", "action.save_as",
+                "action.load_map", "action.quick_save", "action.save_as", "action.preferences",
                 "action.import_spritesheet", "action.import_chunk", "action.export_chunk",
                 "action.export_tmx", "action.export_lvl", "action.export_csv",
                 "action.export_json", "action.export_ids", "action.save_ids", "action.export_png"

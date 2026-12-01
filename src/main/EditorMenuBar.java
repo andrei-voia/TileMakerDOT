@@ -35,6 +35,7 @@ import tools.SpritesheetImporter;
 import utils.ApplicationLegend;
 import utils.ImageUtils;
 import utils.Utils;
+import view.EditorPreferencesWindow;
 import view.KeybindSettingsDialog;
 import view.MapStatistics;
 import view.StatisticsDashboardDialog;
@@ -55,6 +56,7 @@ public class EditorMenuBar {
     
     private JMenuItem quickSaveItem;
     private JMenuBar menuBar = new JMenuBar();
+    private JMenuItem preferencesItem;
     
     private MapStatistics mapStatistics;
     
@@ -244,9 +246,21 @@ public class EditorMenuBar {
         	createSpritesheetWindow(frame);
         });
         
+		preferencesItem = new JMenuItem(loc.getString("menu_preferences"));
+		preferencesItem.setToolTipText(loc.getString("menu_preferences_tooltip"));
+		preferencesItem.setAccelerator(keybind.getKeyStroke("action.preferences"));
+		//disable preferences if a saved map is not loaded yet, will be enabled via getter
+		preferencesItem.setEnabled(false);
+		preferencesItem.addActionListener(e -> {
+			EditorPreferencesWindow window = new EditorPreferencesWindow(tileEditor);
+			window.showPreferencesDialog();
+		});
+        
         fileMenu.add(loadItem);
         fileMenu.add(quickSaveItem);
         fileMenu.add(saveItem);
+        fileMenu.addSeparator();
+        fileMenu.add(preferencesItem);
         fileMenu.addSeparator();
         fileMenu.add(spriteSheetImport);
         fileMenu.add(importChunkSelection);
@@ -865,6 +879,7 @@ public class EditorMenuBar {
                 exportIds.setAccelerator(keybind.getKeyStroke("action.export_ids"));
                 updateDefaultIds.setAccelerator(keybind.getKeyStroke("action.save_ids"));
                 spriteSheetImport.setAccelerator(keybind.getKeyStroke("action.import_spritesheet"));
+                preferencesItem.setAccelerator(keybind.getKeyStroke("action.preferences"));
 
                 refreshAssetsItem.setAccelerator(keybind.getKeyStroke("action.refresh_assets"));
                 undoItem.setAccelerator(keybind.getKeyStroke("action.undo"));
@@ -920,7 +935,7 @@ public class EditorMenuBar {
     	    loc.getString("dialog_setup_spritesheet_title"),
     	    JOptionPane.QUESTION_MESSAGE, null, null,
     	    tileEditor.getLoadedSetup().getTileSize()
-    	);
+    	); 
     	
     	//validate the input of sprite sheet importer
     	if (input != null && !input.trim().isEmpty()) {
@@ -1077,6 +1092,10 @@ public class EditorMenuBar {
 
 	public JMenuItem getQuickSaveItem() {
 		return quickSaveItem;
+	}
+
+	public JMenuItem getPreferencesItem() {
+		return preferencesItem;
 	}
 
 	public JMenuBar getMenuBar() {

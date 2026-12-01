@@ -27,12 +27,14 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import core.Tile;
+import data.MapHeader;
 import localization.LocalizationManager;
 import tools.SearchFieldFunction;
 import utils.ApplicationLegend;
 import utils.IDLoader;
 import utils.RecentFileManager;
 import utils.Utils;
+import view.EditorWindow;
 import view.TileCanvas;
 import view.WelcomePanel;
 
@@ -65,6 +67,9 @@ public class TileEditor {
     private JFrame mainFrame;
     private static String[] PARAM_ARGS;
 
+    //this is used to determine if is new map or load / open map, so we save or do not save options
+    private boolean isNewMapOption;
+    
     public static void main(String[] args) {
     	//ensures the GUI runs on the Event Dispatch Thread
         PARAM_ARGS = args;
@@ -143,6 +148,7 @@ public class TileEditor {
     }
 
     private void handleNewMap() {
+    	isNewMapOption = true;
         editorWindow = new EditorWindow(this);
         String[] inputs = editorWindow.showGridSizeSelectionDialog(
             loadedSetup.getDefaultSizes(), 
@@ -156,57 +162,65 @@ public class TileEditor {
     }
 
     private void handleLoadMap(File fileToLoad) {
+    	isNewMapOption = false;
         RecentFileManager.addRecentFile(fileToLoad.getAbsolutePath());
 
-        loadedSetup.setOldResourceBasePath(loadedSetup.getResourceBasePath());
-        loadedSetup.setResourceBasePath(loadedSetup.getResourceBasePath());
-
-        int loadedMapTileSize = Utils.loadMapTileSize(fileToLoad, mainFrame);
-        boolean savedIDFilterState = Utils.loadIDFilterState(loadedSetup.getResourceBasePath());
-
-        String[] inputs = new String[]{
-            loadedSetup.getDefaultSizes().get(0), 
-            loadedSetup.getTileSizeLoaded(), 
-            String.valueOf(savedIDFilterState), 
-            Long.toString(loadedSetup.getFrameDuration())
-        };
-
-        if (Integer.parseInt(loadedSetup.getTileSizeLoaded()) != loadedMapTileSize) {
-            AssetPathWindow pathWindow = new AssetPathWindow(
-                loadedSetup.getResourceBasePath(), 
-                loadedMapTileSize, 
-                Integer.parseInt(loadedSetup.getTileSizeLoaded()),
-                this
-            );
-            String[] result = pathWindow.showPathSelectionDialog();
-
-            if (result != null) {
-                if (result[1] != null) {
-                    loadedSetup.setOldResourceBasePath(loadedSetup.getResourceBasePath());
-                    loadedSetup.setResourceBasePath(result[1]);
-                }
-                inputs[1] = result[0];
-            } else {
-                return;
-            }
+        //extract the data from the saved map file
+        MapHeader header = Utils.loadMapHeader(fileToLoad, mainFrame);
+        if (header.getTileSize() <= 0) {
+            return;
         }
 
+        //apply the data extracted from map header if path exists on disk
+        if (header.getAssetsPath() != null && !header.getAssetsPath().isEmpty()) {
+            File assetsDir = new File(header.getAssetsPath());
+            if (assetsDir.exists() && assetsDir.isDirectory()) {
+                loadedSetup.setResourceBasePath(header.getAssetsPath());
+            }
+        }
+        if (header.getFrameDuration() > 0) {
+            loadedSetup.setFrameDuration(header.getFrameDuration());
+        }
+
+        loadedSetup.setOldResourceBasePath(loadedSetup.getResourceBasePath());
+
+        loadedSetup.setTileSize(header.getTileSize());
+        loadedSetup.setTileSizeLoaded(Integer.toString(header.getTileSize()));
+        
+        //set the new map grid size to start the game
+        String gridSize = header.getRows() + "x" + header.getCols();
+        
+        String[] inputs = new String[]{
+        	gridSize, 
+            String.valueOf(header.getTileSize()), 
+            String.valueOf(header.isIdFilterActive()), 
+            Long.toString(loadedSetup.getFrameDuration())
+        };
+        
         launchEditorWorker(inputs, fileToLoad);
     }
-
+    
     private void launchEditorWorker(String[] inputs, File fileToLoad) {
         if (inputs[2].equals("true")) {
             File idLoaderPath = new File(loadedSetup.getOldResourceBasePath() + "/settings/" + "default_used_ids_list.txt");
+            
             if (idLoaderPath.exists() && idLoaderPath.isFile()) {
                 idLoader = new IDLoader();
                 idLoader.loadUniqueIDsList(idLoaderPath);
             } else {
                 idLoader = null;
+                
+                //if there is no default_used_ids_list.txt file set yet then show a message to the user
+                JOptionPane.showMessageDialog(mainFrame,
+                		LocalizationManager.getInstance().getFormattedString("dialog_ids_file_missing_message", 
+                				idLoaderPath.getAbsolutePath()),
+                		LocalizationManager.getInstance().getString("dialog_ids_file_missing_title"),
+                        JOptionPane.WARNING_MESSAGE);
             }
         }
 
         long newFrameDuration = Long.parseLong(inputs[3]);
-        if (newFrameDuration != loadedSetup.getFrameDuration()) {
+        if (isNewMapOption && newFrameDuration != loadedSetup.getFrameDuration()) {
             loadedSetup.setFrameDuration(newFrameDuration);
             Utils.saveInitialDefaultValue("default_frame_ms_duration.txt", String.valueOf(loadedSetup.getFrameDuration()));
         }
@@ -263,7 +277,7 @@ public class TileEditor {
         loadedSetup.setTileSize(Integer.parseInt(inputs[1]));
 
         //save the new tile size inside the corresponding .txt file
-        if (Integer.parseInt(loadedSetup.getTileSizeLoaded()) != loadedSetup.getTileSize()) {
+        if (isNewMapOption && Integer.parseInt(loadedSetup.getTileSizeLoaded()) != loadedSetup.getTileSize()) {
             Utils.saveInitialDefaultValue("default_tile_size.txt", String.valueOf(loadedSetup.getTileSize()));
         }
 
@@ -364,7 +378,7 @@ public class TileEditor {
         revalidateTimer.start();
 
         //save the new assets location inside the corresponding .txt file
-        if (!loadedSetup.getOldResourceBasePath().equals(loadedSetup.getResourceBasePath())) {
+        if (isNewMapOption && !loadedSetup.getOldResourceBasePath().equals(loadedSetup.getResourceBasePath())) {
             Utils.saveInitialDefaultValue("default_assets_path.txt", String.valueOf(loadedSetup.getResourceBasePath()));
         }
 

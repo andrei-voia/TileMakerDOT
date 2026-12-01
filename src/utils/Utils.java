@@ -8,8 +8,6 @@ import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -28,6 +26,7 @@ import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 
 import core.Tile;
+import data.MapHeader;
 import localization.LocalizationManager;
 
 public final class Utils {
@@ -55,6 +54,8 @@ public final class Utils {
 	
     public static final Color COLOR_ENGINE_BLUE = new Color(0, 122, 204);
     public static final Color COLOR_SAGE_GREEN = new Color(78, 201, 176);
+    
+    public static boolean idFilterState = false;
 	
 	public static int getRenderOrder(String name) {
 		String[] nameParts = name.split(NAME_SEPARATOR);
@@ -322,41 +323,45 @@ public final class Utils {
     
 	public static int loadMapTileSize(File file, JFrame frame) {
 		try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-
-			//read dimensions
 			String line = br.readLine();
 			if (line == null) {
 				throw new IOException("Map file is empty or corrupted.");
 			}
+
+			//check for version header on line 1
+			if (line.startsWith("# version=") || line.startsWith("version=")) {
+				//advance to map dimensions line
+				line = br.readLine();
+			}
+
+			if (line == null) {
+				throw new IOException("Missing map dimensions in the file.");
+			}
+
 			String[] dims = line.split(",");
 			if (dims.length < 2) {
 				throw new IOException("Missing map dimensions in the file.");
 			}
 
-			//read the tile size
+			//read the tile size header and value
 			line = br.readLine();
+			//reads tile size value
 			line = br.readLine();
-			
-			return Integer.parseInt(line.trim());
-			
-		} catch (FileNotFoundException e) {
-			JOptionPane.showMessageDialog(frame, 
-					LocalizationManager.getInstance().getString("dialog_file_not_found"), 
-					LocalizationManager.getInstance().getString("dialog_load_error"), 
-					JOptionPane.ERROR_MESSAGE);
-			System.exit(0);
-		} catch (IOException e) {
-			JOptionPane.showMessageDialog(frame, 
-					LocalizationManager.getInstance().getString("dialog_error_map_reading") + e.getMessage(), 
-					LocalizationManager.getInstance().getString("dialog_load_error"),
-					JOptionPane.ERROR_MESSAGE);
+
+			if (line != null) {
+				return Integer.parseInt(line.trim());
+			} else {
+				throw new IOException("Missing tile size value in the file.");
+			}
+		} catch (IOException | NumberFormatException e) {
+			LocalizationManager loc = LocalizationManager.getInstance();
+			JOptionPane.showMessageDialog(frame, loc.getString("dialog_error_map_reading") + e.getMessage(),
+					loc.getString("dialog_load_error"), JOptionPane.ERROR_MESSAGE);
 			e.printStackTrace();
-			System.exit(0);
 		}
-		
 		return -1;
 	}
-	
+
 	//initialize translations in all languages for buttons in dialog windows
 	public static void initLocalizedDialogs() {
         //generally set all those buttons to use the translated text wherever they will be used
@@ -374,68 +379,86 @@ public final class Utils {
         UIManager.put("FileChooser.cancelButtonText", LocalizationManager.getInstance().getString("button_cancel"));
 	}
 	
-	public static boolean loadIDFilterState(String basePath) {
-	    java.io.File file = new java.io.File(basePath + "/settings/default_used_ids_list.txt");
-	    if (!file.exists()) {
-	        createDefaultIDsFile(file, false);
-	        return false;
-	    }
-	    try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-	        String line;
-	        while ((line = reader.readLine()) != null) {
-	            line = line.trim();
-	            if (line.startsWith("# ACTIVE:")) {
-	                return Boolean.parseBoolean(line.substring("# ACTIVE:".length()).trim());
-	            }
-	        }
-	    } catch (IOException e) {
-	        e.printStackTrace();
-	    }
-	    return false;
-	}
+	//save all the date from the header of a saved map file inside a separate class and return the values
+	public static MapHeader loadMapHeader(File file, JFrame frame) {
+		MapHeader header = new MapHeader();
+		try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+			String line = br.readLine();
+			if (line == null) {
+				throw new IOException("Map file is empty or corrupted.");
+			}
 
-	public static void saveIDFilterState(String basePath, boolean active) {
-	    java.io.File file = new java.io.File(basePath + "/settings/default_used_ids_list.txt");
-	    if (!file.exists()) {
-	        createDefaultIDsFile(file, active);
-	        return;
-	    }
-	    try {
-	        List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
-	        boolean found = false;
-	        for (int i = 0; i < lines.size(); i++) {
-	            if (lines.get(i).trim().startsWith("# ACTIVE:")) {
-	                lines.set(i, "# ACTIVE: " + active);
-	                found = true;
-	                break;
-	            }
-	        }
-	        if (!found) {
-	            lines.add(0, "# ACTIVE: " + active);
-	        }
-	        Files.write(file.toPath(), lines, StandardCharsets.UTF_8);
-	    } catch (IOException e) {
-	        e.printStackTrace();
-	    }
-	}
+			boolean isVersioned = false;
 
-	private static void createDefaultIDsFile(java.io.File file, boolean active) {
-	    try {
-	        if (file.getParentFile() != null) {
-	            file.getParentFile().mkdirs();
-	        }
-	        List<String> lines = new ArrayList<>();
-	        lines.add("# ACTIVE: " + active);
-	        lines.add("# Note: Existing Autotile IDs are not saved in this file... Keep in mind.");
-	        lines.add("");
-	        lines.add("# Tiles IDs (0):");
-	        lines.add("");
-	        lines.add("# Objects IDs (0):");
-	        lines.add("");
-	        lines.add("# NPCs IDs (0):");
-	        Files.write(file.toPath(), lines, StandardCharsets.UTF_8);
-	    } catch (IOException e) {
-	        e.printStackTrace();
-	    }
+			//check for version header on line 1
+			if (line.startsWith("# version=") || line.startsWith("version=")) {
+				isVersioned = true;
+				//advance to map dimensions line
+				line = br.readLine();
+			}
+
+			if (line == null) {
+				throw new IOException("Missing map dimensions in the file.");
+			}
+
+			String[] dims = line.split(",");
+			if (dims.length < 2) {
+				throw new IOException("Missing map dimensions in the file.");
+			} else {
+				header.setRows(Integer.parseInt(dims[0]));
+				header.setCols(Integer.parseInt(dims[1]));
+			}
+
+			//read tile size header and value
+			line = br.readLine();
+			//reads tile size value
+			line = br.readLine();
+			if (line != null) {
+				header.setTileSize(Integer.parseInt(line.trim()));
+			} else {
+				throw new IOException("Missing tile size value in the file.");
+			}
+
+			//read the version data if present
+			if (isVersioned) {
+				//read assets path section
+				line = br.readLine();
+				//reads assets path value
+				line = br.readLine();
+				if (line != null && !line.trim().isEmpty()) {
+					header.setAssetsPath(line.trim());
+				}
+
+				//read frame ms duration section
+				line = br.readLine();
+				//reads frame duration value
+				line = br.readLine();
+				if (line != null && !line.trim().isEmpty()) {
+					try {
+						header.setFrameDuration(Long.parseLong(line.trim()));
+					} catch (NumberFormatException e) {
+						System.err.println("Could not parse frame duration, using default setup values.");
+					}
+				}
+
+				//read id list identifier
+				line = br.readLine();
+				//reads boolean if id list is active or not
+				line = br.readLine();
+				if (line != null && !line.trim().isEmpty()) {
+					try {
+						header.setIdFilterActive(Boolean.parseBoolean(line.trim()));
+					} catch (NumberFormatException e) {
+						System.err.println("Could not parse ID list identifier, using default setup values.");
+					}
+				}
+			}
+		} catch (IOException | NumberFormatException e) {
+			LocalizationManager loc = LocalizationManager.getInstance();
+			JOptionPane.showMessageDialog(frame, loc.getString("dialog_error_map_reading") + e.getMessage(),
+					loc.getString("dialog_load_error"), JOptionPane.ERROR_MESSAGE);
+			e.printStackTrace();
+		}
+		return header;
 	}
 }

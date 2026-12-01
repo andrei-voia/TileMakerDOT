@@ -9,7 +9,7 @@ import javax.swing.JScrollPane;
 
 public class ApplicationLegend {
 	
-	public static final String APP_VERSION = "TileMaker DOT v2.7.1";
+	public static final String APP_VERSION = "TileMaker DOT v2.7.2";
 	
 	private JScrollPane scrollPane;
 	
@@ -50,6 +50,7 @@ public class ApplicationLegend {
             <ul>
             <li><b>Load Map / Save As</b> → File operations</li>
             <li><b>Quick Save</b> → Quickly save the current map in the last saved file location</li>
+            <li><b>Preferences</b> → Customize project defaults, resource paths, and editor behavior</li>
             <li><b>Import from Spritesheet</b> → Slice a large image into individual tiles, objects or NPCs with auto-ID assignment</li>
             <li><b>Export / Import Chunk Selection</b> → Save a specific selected area to a file or load it into another map</li>
             <li><b>Export Map</b> → Save game-ready data in universal formats</li>

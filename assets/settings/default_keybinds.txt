@@ -1,9 +1,10 @@
 # TileMakerDOT Keybindings Configuration
 
 # File Menu
-action.load_map=ctrl L
+action.load_map=X
 action.quick_save=ctrl S
 action.save_as=ctrl shift S
+action.preferences=ctrl shift P
 action.import_spritesheet=ctrl P
 action.import_chunk=ctrl I
 action.export_chunk=ctrl C

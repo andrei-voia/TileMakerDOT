@@ -127,6 +127,11 @@ public class StatusInfoBar {
         else {
         	editorMenuBar.getQuickSaveItem().setEnabled(false);
         }
+        
+        //update preferences setting
+        if(canvas.getMapState().getCacheData().getCachedSavedLocation() != null) {
+        	editorMenuBar.getPreferencesItem().setEnabled(true);
+        }
     }
     
 	public boolean areTabsLabelsEmpty() {

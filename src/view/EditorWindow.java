@@ -1,4 +1,4 @@
-package main;
+package view;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -26,6 +26,7 @@ import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 
 import localization.LocalizationManager;
+import main.TileEditor;
 import utils.OSDetector;
 import utils.Utils;
 
@@ -50,8 +51,7 @@ public class EditorWindow {
         //check box for unique IDs
         JCheckBox readIdUniqueCheckBox = new JCheckBox(loc.getString("startup_load_ids"));
         readIdUniqueCheckBox.setFont(readIdUniqueCheckBox.getFont().deriveFont(13f));
-        boolean initialActiveState = Utils.loadIDFilterState(tileEditor.getLoadedSetup().getResourceBasePath());
-        readIdUniqueCheckBox.setSelected(initialActiveState);
+        readIdUniqueCheckBox.setSelected(false);
 
         //preset card highlights configuration
         List<JButton> cardButtons = new ArrayList<>();
@@ -229,7 +229,7 @@ public class EditorWindow {
             }
             
             //save the state of the loading IDs file
-            Utils.saveIDFilterState(assetPath, readIdUniqueCheckBox.isSelected());
+            Utils.idFilterState = readIdUniqueCheckBox.isSelected();
             
             return new String[]{gridSize, tileSize, readIdFlag, animationDuration};
         } else {
@@ -239,7 +239,7 @@ public class EditorWindow {
 
     private JTextField createStyledTextField(String initialText) {
         JTextField field = new JTextField(initialText);
-        field.setPreferredSize(new Dimension(field.getPreferredSize().width, 34));
+        field.setPreferredSize(new Dimension(0, 34));
         field.setFont(field.getFont().deriveFont(13f));
         return field;
     }

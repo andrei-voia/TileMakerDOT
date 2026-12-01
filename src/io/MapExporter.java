@@ -88,16 +88,32 @@ public class MapExporter {
 		//determine the file extension
 		file = Utils.addFileType(file, Utils.SAVE_MAP_EXTENSION);
 		
-		//use PrintWriter to write human readable text
 		try (PrintWriter pw = new PrintWriter(new FileOutputStream(file))) {
+			//write file version header
+			pw.println("# version=1.0.1");
+
 			//write dimensions
 			pw.println(rows + "," + cols);
 			
 			//write the tile size of the map
 			pw.println("# Tile Size");
 			pw.println(canvasRenderer.getTileSize());
+
+			//write default assets path
+			pw.println("# Assets Path");
+			String assetsPath = tileCanvas.getTileEditor().getLoadedSetup().getResourceBasePath();
+			pw.println(assetsPath != null ? assetsPath : "");
+
+			//write default frame MS duration
+			pw.println("# Frame MS Duration");
+			long frameMs = tileCanvas.getTileEditor().getLoadedSetup().getFrameDuration();
+			pw.println(frameMs);
 			
-			//write tile layer and a header for clarity
+			//write ID filter active state
+			pw.println("# Use ID List Filter");
+			pw.println(Utils.idFilterState);
+			
+			//write tile layer
 			pw.println("# Tile Layer");
 			for (int r = 0; r < rows; r++) {
 				StringBuilder sb = new StringBuilder();
@@ -594,11 +610,8 @@ public class MapExporter {
 		//determine the file extension
 		file = Utils.addFileType(file, Utils.TXT_FILE_EXTENSION);
 		
-		boolean isActive = Utils.loadIDFilterState(tileCanvas.getTileEditor().getLoadedSetup().getResourceBasePath());
 		//use PrintWriter to write human readable text
 		try (PrintWriter pw = new PrintWriter(new FileOutputStream(file))) {
-			//save the state of the load IDs list
-			pw.println("# ACTIVE: " + isActive);
 			//write tile IDs
 			pw.println("# Note: Existing Autotile IDs are not saved in this file... Keep in mind.\n");
 			pw.println("# Tiles IDs (" + tiles.size() + "):");

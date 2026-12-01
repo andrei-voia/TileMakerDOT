@@ -114,11 +114,23 @@ public class MapLoader {
 	public void loadMap(File file) {
 		try (BufferedReader br = new BufferedReader(new FileReader(file))) {
 
-			//read dimensions
 			String line = br.readLine();
 			if (line == null) {
 				throw new IOException("Map file is empty or corrupted.");
 			}
+
+			boolean isVersioned = false;
+
+			//check for version header on line 1
+			if (line.startsWith("# version=") || line.startsWith("version=")) {
+				isVersioned = true;
+				line = br.readLine();
+			}
+
+			if (line == null) {
+				throw new IOException("Missing map dimensions in the file.");
+			}
+
 			String[] dims = line.split(",");
 			if (dims.length < 2) {
 				throw new IOException("Missing map dimensions in the file.");
@@ -127,73 +139,101 @@ public class MapLoader {
 			//reading new map sizes from the loaded file
 			mapState.getData().setRows(Integer.parseInt(dims[0].trim()));
 			mapState.getData().setCols(Integer.parseInt(dims[1].trim()));
-			
-			//read the tile size
+
+			//read the tile size header and value
 			line = br.readLine();
+			//reads tile size value
 			line = br.readLine();
 			canvasRenderer.setTileSize(Integer.parseInt(line.trim()));
 
-			//here we reset the current maps to the new loaded file sizes
+			//read v1.0.1 version data if present
+			if (isVersioned) {
+				//read assets path section
+				line = br.readLine();
+				//reads assets path value
+				line = br.readLine();
+				if (line != null && tileCanvas.getTileEditor().getLoadedSetup() != null) {
+					tileCanvas.getTileEditor().getLoadedSetup().setResourceBasePath(line.trim());
+				}
+
+				//read frame ms duration section
+				line = br.readLine();
+				//reads frame duration value
+				line = br.readLine();
+				if (line != null && tileCanvas.getTileEditor().getLoadedSetup() != null) {
+					try {
+						long duration = Long.parseLong(line.trim());
+						tileCanvas.getTileEditor().getLoadedSetup().setFrameDuration(duration);
+					} catch (NumberFormatException e) {
+						System.err.println("Could not parse frame duration, using default setup values.");
+					}
+				}
+				
+				//read ID filter active section
+			    line = br.readLine();
+			    
+			    if (line != null && line.startsWith("# Use ID List Filter")) {
+			    	//reads boolean value
+			        line = br.readLine();
+			        if (line != null) {
+			            boolean active = Boolean.parseBoolean(line.trim());
+			            Utils.idFilterState = active;
+			        }
+			    }
+			}
+
+			//reset current maps to the new loaded file sizes
 			mapState.getData().cleanMap();
 
 			//read tile layer
-			readLayer(br, mapState.getData().getTileMap(), 
-					mapState.getData().getRows(), 
-					mapState.getData().getCols(), TILE_LAYER);
+			readLayer(br, mapState.getData().getTileMap(), mapState.getData().getRows(), mapState.getData().getCols(),
+					TILE_LAYER);
 			//read object layer
-			readLayer(br, mapState.getData().getObjectMap(), 
-					mapState.getData().getRows(), 
-					mapState.getData().getCols(), OBJECT_LAYER);
+			readLayer(br, mapState.getData().getObjectMap(), mapState.getData().getRows(), mapState.getData().getCols(),
+					OBJECT_LAYER);
 			//read NPC layer
-			readLayer(br, mapState.getData().getNpcMap(), 
-					mapState.getData().getRows(), 
-					mapState.getData().getCols(), NPC_LAYER);
+			readLayer(br, mapState.getData().getNpcMap(), mapState.getData().getRows(), mapState.getData().getCols(),
+					NPC_LAYER);
 			//read NPC walk area layer
-			readLayer(br, mapState.getData().getNpcWalkAreaMap(), 
-					mapState.getData().getRows(), 
+			readLayer(br, mapState.getData().getNpcWalkAreaMap(), mapState.getData().getRows(),
 					mapState.getData().getCols(), NPC_WALK_AREA_LAYER);
 
 			//read the annotation notes layer
 			readAnnotationNotes(br);
-			
+
 			//save new cached location from last loaded file
 			mapState.getCacheData().setCachedSavedLocation(file);
 			mapState.getCacheData().setCanQuickSave(false);
-			
+
 			tileCanvas.getTileEditor().getStatusInfoBar().updateStatusUI();
 
-			tileCanvas.getCamera().calculateZoomValues(mapState.getData().getRows(), mapState.getData().getCols(), 
+			tileCanvas.getCamera().calculateZoomValues(mapState.getData().getRows(), mapState.getData().getCols(),
 					canvasRenderer.getTileSize(), true);
-			
+
 			//if the autoTile is not active then do not reset autotileMap to save time
 			if (canvasViewState.isShowAutotile())
 				mapState.refreshAutotileMap();
 			mapState.refreshAllObjectsList();
 			tileCanvas.getHistoryFunction().resetSaveState();
-			
+
 			canvasRenderer.repaint();
-			JOptionPane.showMessageDialog(tileCanvas.getCanvasRenderer(), 
-					loc.getString("dialog_map_load_success") + file.getName(), 
-					loc.getString("dialog_load_success"),
+			JOptionPane.showMessageDialog(tileCanvas.getCanvasRenderer(),
+					loc.getString("dialog_map_load_success") + file.getName(), loc.getString("dialog_load_success"),
 					JOptionPane.INFORMATION_MESSAGE);
 
 		} catch (FileNotFoundException e) {
-			JOptionPane.showMessageDialog(tileCanvas.getCanvasRenderer(), 
-					loc.getString("dialog_file_not_found"), 
+			JOptionPane.showMessageDialog(tileCanvas.getCanvasRenderer(), loc.getString("dialog_file_not_found"),
 					loc.getString("dialog_load_error"), JOptionPane.ERROR_MESSAGE);
 			System.exit(0);
 		} catch (IOException e) {
-			JOptionPane.showMessageDialog(tileCanvas.getCanvasRenderer(), 
-					loc.getString("dialog_error_map_reading") + e.getMessage(), 
-					loc.getString("dialog_load_error"),
+			JOptionPane.showMessageDialog(tileCanvas.getCanvasRenderer(),
+					loc.getString("dialog_error_map_reading") + e.getMessage(), loc.getString("dialog_load_error"),
 					JOptionPane.ERROR_MESSAGE);
 			e.printStackTrace();
 			System.exit(0);
 		} catch (NumberFormatException e) {
-			JOptionPane.showMessageDialog(tileCanvas.getCanvasRenderer(), 
-					loc.getString("dialog_error_map_non_numeric"), 
-					loc.getString("dialog_load_error"),
-					JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog(tileCanvas.getCanvasRenderer(), loc.getString("dialog_error_map_non_numeric"),
+					loc.getString("dialog_load_error"), JOptionPane.ERROR_MESSAGE);
 			System.exit(0);
 		}
 	}
