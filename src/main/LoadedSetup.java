@@ -148,6 +148,10 @@ public class LoadedSetup {
 	public String getTileSizeLoaded() {
 		return tileSizeLoaded;
 	}
+	
+	public void setTileSizeLoaded(String tileSizeLoaded) {
+		this.tileSizeLoaded = tileSizeLoaded;
+	}
 
 	public List<String> getDefaultSizes() {
 		return defaultSizes;

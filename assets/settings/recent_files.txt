@@ -1,5 +1,7 @@
-D:\main storage\Project TileMakerDOT\SavesFolder DEPRECATED\cozy_village.tmdot|-1
-D:\main storage\Project TileMakerDOT\SavesFolder\test32x32.tmdot|6
-D:\main storage\Project TileMakerDOT\SavesFolder\cozy_village.tmdot|6
-D:\main storage\Project TileMakerDOT\SavesFolder\cozy_interior.tmdot|8
-D:\main storage\Project TileMakerDOT\SavesFolder\sidewalk.tmdot|9
+D:\main storage\Project TileMakerDOT\SavesFolder\testing.tmdot|-1
+D:\main storage\Project TileMakerDOT\SavesFolder\test32x32.tmdot|-1
+D:\main storage\Project TileMakerDOT\SavesFolder\cozy_village.tmdot|-1
+D:\main storage\Project TileMakerDOT\SavesFolder\sidewalk.tmdot|-1
+D:\main storage\Project TileMakerDOT\SavesFolder\room intersections.tmdot|-1
+D:\main storage\Project TileMakerDOT\SavesFolder\map1_developing.tmdot|-1
+D:\main storage\Project TileMakerDOT\SavesFolder\cozy_interior.tmdot|-1
